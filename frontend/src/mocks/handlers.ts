@@ -6,6 +6,7 @@ import type {
   CreateTeamRequest,
   Dashboard,
   DashboardAlert,
+  EvaluationSource,
   EvidenceKind,
   EvidenceSource,
   GradeRequest,
@@ -19,7 +20,6 @@ import type {
   Submission,
   Team,
   TrackType,
-  TuteeEvaluationInput,
   UpdatePlaceRequest,
   WeeklyReport,
   WeeklyReportInput,
@@ -182,19 +182,49 @@ function sessionView(s: DbSession, userId: number): Session {
   };
 }
 
+function evaluationSource(a: DbAssignment, userId: number): EvaluationSource {
+  const sub = latestSubmission(a.id, userId);
+  const settled = sub ? settle(sub) : undefined;
+  const base = {
+    assignmentId: a.id,
+    title: a.title,
+    type: a.type,
+    submitted: Boolean(settled),
+    score: settled?.score ?? null,
+    maxScore: a.maxScore,
+    comment: settled?.comment ?? null,
+  };
+  if (a.type !== 'CODE' || !settled || settled.results.length === 0) return base;
+  return { ...base, passed: settled.results.filter((r) => r.verdict === 'ACCEPTED').length, total: settled.results.length };
+}
+
+/** 과제 결과로 활동평가 초안 문장을 만든다. 백엔드도 같은 규칙으로 만든다. */
+function draftEvaluation(sources: EvaluationSource[]): string {
+  return sources
+    .map((src) => {
+      if (!src.submitted) return `${src.title}: 미제출`;
+      const parts = [src.score !== null ? `${src.score}/${src.maxScore}점` : '채점 전'];
+      if (src.total) parts.push(`테스트 ${src.total}개 중 ${src.passed}개 통과`);
+      return `${src.title}: ${parts.join(', ')}${src.comment ? `. ${src.comment}` : ''}`;
+    })
+    .join('\n');
+}
+
 function weeklyView(s: DbSession): WeeklyReport {
   const db = getDb();
   const team = findTeam(s.teamId);
   const w = db.weekly.find((x) => x.sessionId === s.id);
   const tutees = approvedTutees(s.teamId);
+  const sessionAssignments = db.assignments.filter((a) => a.sessionId === s.id);
   const evaluations = tutees.map((m) => {
-    const e = db.evaluations.find((x) => x.sessionId === s.id && x.userId === m.userId);
+    const sources = sessionAssignments.map((a) => evaluationSource(a, m.userId));
+    const edited = db.evaluations.find((x) => x.sessionId === s.id && x.userId === m.userId);
     return {
       userId: m.userId,
       name: userName(m.userId),
-      understanding: e?.understanding ?? null,
-      comment: e?.comment ?? '',
-      submittedAt: e?.submittedAt ?? null,
+      sources,
+      text: edited?.text ?? draftEvaluation(sources),
+      editedByTutor: Boolean(edited),
     };
   });
   return {
@@ -708,8 +738,16 @@ export const handlers = [
     authed<{ sessionId: string }>(async ({ request, params, userId }) => {
       const s = findSession(Number(params.sessionId));
       requireTutor(s.teamId, userId);
-      const body = (await request.json()) as WeeklyReportInput;
+      const { tuteeEvaluations = [], ...body } = (await request.json()) as WeeklyReportInput;
       const db = getDb();
+      // 자동 초안과 같거나 비어 있으면 수정본을 지우고 초안을 쓴다.
+      const sessionAssignments = db.assignments.filter((a) => a.sessionId === s.id);
+      for (const e of tuteeEvaluations) {
+        db.evaluations = db.evaluations.filter((x) => !(x.sessionId === s.id && x.userId === e.userId));
+        const text = e.text.trim();
+        const draft = draftEvaluation(sessionAssignments.map((a) => evaluationSource(a, e.userId)));
+        if (text && text !== draft) db.evaluations.push({ sessionId: s.id, userId: e.userId, text });
+      }
       const existing = db.weekly.find((w) => w.sessionId === s.id);
       const next = { ...body, sessionId: s.id, status: existing?.status ?? ('DRAFT' as const), updatedAt: new Date().toISOString() };
       db.weekly = [...db.weekly.filter((w) => w.sessionId !== s.id), next];
@@ -748,26 +786,10 @@ export const handlers = [
 <tr><th>장소</th><td>${r.mode === 'ONLINE' ? '온라인' : placeToString(r.place)}</td><th>참석자</th><td>${r.attendees.join(', ')}</td></tr>
 <tr><th>학습 방식</th><td>${r.learningMethod}</td><th>교재</th><td>${r.textbook}</td></tr>
 <tr><th>주제</th><td colspan="3">${r.topic}</td></tr><tr><th>내용</th><td colspan="3">${r.content}</td></tr>
-<tr><th>주요 성과</th><td colspan="3">${r.achievements}</td></tr></table>
+<tr><th>주요 성과</th><td colspan="3">${r.achievements}</td></tr>
+${r.tuteeEvaluations.map((e) => `<tr><th>활동평가 ${e.name}</th><td colspan="3">${e.text.replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>
 ${r.evidences.map((e) => `<img src="${e.imageUrl}" style="width:45%;margin:8px">`).join('')}`;
       return fileResponse(htmlDoc('주간보고서', body), `주간보고서_${team.name}_${r.sessionNumber}회차.html`);
-    }),
-  ),
-
-  http.put(
-    `${API}/sessions/:sessionId/tutee-evaluation`,
-    authed<{ sessionId: string }>(async ({ request, params, userId }) => {
-      const s = findSession(Number(params.sessionId));
-      const m = requireMember(s.teamId, userId);
-      if (m.role !== 'TUTEE') throw new MockError(400, 'NOT_TUTEE', '튜티만 활동평가를 입력합니다.');
-      if (s.status !== 'ENDED') throw new MockError(409, 'SESSION_NOT_ENDED', '회차가 끝난 뒤 입력할 수 있습니다.');
-      const body = (await request.json()) as TuteeEvaluationInput;
-      const db = getDb();
-      db.evaluations = [
-        ...db.evaluations.filter((e) => !(e.sessionId === s.id && e.userId === userId)),
-        { sessionId: s.id, userId, understanding: body.understanding, comment: body.comment, submittedAt: new Date().toISOString() },
-      ];
-      return new HttpResponse(null, { status: 204 });
     }),
   ),
 

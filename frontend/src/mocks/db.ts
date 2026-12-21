@@ -15,7 +15,6 @@ import type {
   TeamRole,
   TrackChange,
   TrackType,
-  TuteeEvaluation,
   WeeklyReportInput,
 } from '@/api/types';
 
@@ -56,7 +55,12 @@ export interface DbWeekly extends WeeklyReportInput {
   status: 'DRAFT' | 'SUBMITTED';
   updatedAt: string;
 }
-export type DbEvaluation = Omit<TuteeEvaluation, 'name'> & { sessionId: number };
+/** 튜터가 고친 활동평가 문장만 저장한다. 없으면 과제 결과로 초안을 만든다. */
+export interface DbEvaluation {
+  sessionId: number;
+  userId: number;
+  text: string;
+}
 export type DbAssignment = Omit<Assignment, 'mySubmission' | 'submissionCount' | 'sessionNumber'>;
 export type DbSubmission = Omit<Submission, 'userName'>;
 export interface DbFavorite extends FavoritePlace {

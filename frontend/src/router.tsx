@@ -13,7 +13,6 @@ import { SessionListPage } from './pages/sessions/SessionListPage';
 import { SessionDetailPage } from './pages/sessions/SessionDetailPage';
 import { CapturePage } from './pages/sessions/CapturePage';
 import { WeeklyReportPage } from './pages/reports/WeeklyReportPage';
-import { TuteeEvaluationPage } from './pages/reports/TuteeEvaluationPage';
 import { ResultReportPage } from './pages/reports/ResultReportPage';
 import { AssignmentListPage } from './pages/assignments/AssignmentListPage';
 import { CreateAssignmentPage } from './pages/assignments/CreateAssignmentPage';
@@ -55,7 +54,6 @@ export const routes = [
               { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
               { path: 'sessions/:sessionId/capture/:kind', element: <CapturePage /> },
               { path: 'sessions/:sessionId/report', element: <WeeklyReportPage /> },
-              { path: 'sessions/:sessionId/evaluation', element: <TuteeEvaluationPage /> },
               { path: 'result-report', element: <ResultReportPage /> },
               { path: 'assignments', element: <AssignmentListPage /> },
               { path: 'assignments/new', element: <CreateAssignmentPage /> },

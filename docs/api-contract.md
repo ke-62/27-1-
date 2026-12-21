@@ -52,11 +52,10 @@
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET | /sessions/{id}/weekly-report | 멤버 | 자동 항목(일시, 장소, 참석자, 결석자, 증빙) + 튜터 입력 항목 |
-| PUT | /sessions/{id}/weekly-report | 튜터 | 학습 방식, 교재, 주제, 내용, 주요 성과 저장 |
+| GET | /sessions/{id}/weekly-report | 멤버 | 자동 항목(일시, 장소, 참석자, 결석자, 증빙) + 튜터 입력 항목. 신입생SW역량은 `tuteeEvaluations[]`(이 회차 과제의 점수, 코멘트, 자동채점 통과 수 `sources` 와 활동평가 문장 `text`) |
+| PUT | /sessions/{id}/weekly-report | 튜터 | 학습 방식, 교재, 주제, 내용, 주요 성과와 다듬은 활동평가 `tuteeEvaluations: [{ userId, text }]` 저장. 자동 초안과 같거나 빈 문장은 초안으로 되돌림 |
 | POST | /sessions/{id}/weekly-report/submit | 튜터 | 완료 처리. 단체사진, 학습 내용 사진이 없으면 400 `EVIDENCE_REQUIRED` |
 | GET | /sessions/{id}/weekly-report/docx | 멤버 | 센터 양식 파일 |
-| PUT | /sessions/{id}/tutee-evaluation | 튜티 | 신입생SW역량 활동평가 `{ understanding(1~5), comment }` |
 | GET | /teams/{teamId}/result-report | 튜터 | 차시별 표, 기간, 총 차시와 시간, 튜티별 결석, 과제 통계 |
 | GET | /teams/{teamId}/result-report/docx | 튜터 | 결과보고서 양식 파일(서명, 자기평가 칸은 비움) |
 | GET | /teams/{teamId}/dashboard | 멤버 | 구간 기준 대비 진행률, 체크리스트, 알림 |

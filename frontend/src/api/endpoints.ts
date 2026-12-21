@@ -23,7 +23,6 @@ import type {
   Team,
   TokenResponse,
   TrackType,
-  TuteeEvaluationInput,
   UpdatePlaceRequest,
   User,
   WeeklyReport,
@@ -85,8 +84,6 @@ export const reportApi = {
     http.put<WeeklyReport>(`/sessions/${sessionId}/weekly-report`, body),
   submitWeekly: (sessionId: number) => http.post<WeeklyReport>(`/sessions/${sessionId}/weekly-report/submit`),
   weeklyDocxPath: (sessionId: number) => `/sessions/${sessionId}/weekly-report/docx`,
-  evaluate: (sessionId: number, body: TuteeEvaluationInput) =>
-    http.put<void>(`/sessions/${sessionId}/tutee-evaluation`, body),
   result: (teamId: number) => http.get<ResultReport>(`/teams/${teamId}/result-report`),
   resultDocxPath: (teamId: number) => `/teams/${teamId}/result-report/docx`,
 };

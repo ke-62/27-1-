@@ -163,12 +163,27 @@ export interface UpdatePlaceRequest {
 }
 
 /* ---------- 주간보고서 ---------- */
+/** 활동평가의 근거가 되는 이 회차 과제 결과(튜터가 입력한 점수와 코멘트, 자동채점 결과) */
+export interface EvaluationSource {
+  assignmentId: number;
+  title: string;
+  type: AssignmentType;
+  submitted: boolean;
+  score: number | null;
+  maxScore: number;
+  comment: string | null;
+  /** CODE 과제: 통과한 테스트케이스 수 / 전체 */
+  passed?: number;
+  total?: number;
+}
+/** 신입생SW역량 양식의 튜티별 활동평가. 과제 결과로 자동으로 채워지고 튜터가 다듬는다. */
 export interface TuteeEvaluation {
   userId: number;
   name: string;
-  understanding: number | null; // 1~5
-  comment: string;
-  submittedAt: string | null;
+  sources: EvaluationSource[];
+  /** 보고서에 들어갈 문장. 튜터가 고치기 전에는 sources 로 만든 초안 */
+  text: string;
+  editedByTutor: boolean;
 }
 export interface WeeklyReport {
   sessionId: number;
@@ -201,10 +216,8 @@ export interface WeeklyReportInput {
   topic: string;
   content: string;
   achievements: string;
-}
-export interface TuteeEvaluationInput {
-  understanding: number;
-  comment: string;
+  /** 튜터가 다듬은 활동평가. 빈 문자열이면 자동 초안으로 되돌린다. */
+  tuteeEvaluations?: { userId: number; text: string }[];
 }
 
 /* ---------- 과제 ---------- */

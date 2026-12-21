@@ -174,10 +174,25 @@ export function PageHeader({ title, subtitle, back, action }: { title: ReactNode
   );
 }
 
-export function Field({ label, error, children, hint, htmlFor }: { label: string; error?: string; hint?: string; children: ReactNode; htmlFor?: string }) {
+export function Field({
+  label,
+  error,
+  children,
+  hint,
+  htmlFor,
+  hideLabel,
+}: {
+  label: string;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+  htmlFor?: string;
+  /** 화면에는 숨기고 스크린리더에만 읽힌다 */
+  hideLabel?: boolean;
+}) {
   return (
     <div>
-      <label className="label" htmlFor={htmlFor}>
+      <label className={hideLabel ? 'sr-only' : 'label'} htmlFor={htmlFor}>
         {label}
       </label>
       {children}

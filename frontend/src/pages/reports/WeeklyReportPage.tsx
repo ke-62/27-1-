@@ -20,6 +20,7 @@ const weeklySchema = z.object({
   topic: z.string().trim().min(1, '주제를 입력해 주세요.').max(200),
   content: z.string().trim().min(10, '학습 내용을 10자 이상 입력해 주세요.').max(2000),
   achievements: z.string().trim().min(1, '주요 성과를 입력해 주세요.').max(1000),
+  tuteeEvaluations: z.array(z.object({ userId: z.number(), text: z.string().max(1000) })),
 });
 type WeeklyForm = z.infer<typeof weeklySchema>;
 
@@ -109,7 +110,6 @@ function WeeklyEditor({ report: r, onPreview }: { report: WeeklyReport; onPrevie
 
   const hasGroup = r.evidences.some((e) => e.kind === 'GROUP');
   const hasContent = r.evidences.some((e) => e.kind === 'CONTENT');
-  const missingEval = r.tuteeEvaluations.filter((e) => !e.submittedAt);
 
   return (
     <form className="space-y-4" noValidate onSubmit={handleSubmit((v) => submit.mutate(v))}>
@@ -154,16 +154,31 @@ function WeeklyEditor({ report: r, onPreview }: { report: WeeklyReport; onPrevie
       </Card>
 
       {r.tuteeEvaluations.length > 0 && (
-        <Card title="튜티 활동평가">
-          <ul className="space-y-1 text-sm">
-            {r.tuteeEvaluations.map((e) => (
-              <li key={e.userId} className="flex justify-between">
-                <span>{e.name}</span>
-                {e.submittedAt ? <Badge tone="green">이해도 {e.understanding}</Badge> : <Badge tone="yellow">미입력</Badge>}
-              </li>
+        <Card title="튜티별 활동평가">
+          <p className="mb-3 text-xs text-gray-500">
+            이 회차 과제에 남긴 점수와 코멘트(C언어 과제는 자동채점 결과 포함)로 채워졌습니다. 필요한 부분만 다듬어 주세요. 비우고 저장하면 자동 초안으로 돌아갑니다.
+          </p>
+          <div className="space-y-4">
+            {r.tuteeEvaluations.map((e, i) => (
+              <div key={e.userId}>
+                <input type="hidden" {...register(`tuteeEvaluations.${i}.userId`, { valueAsNumber: true })} />
+                <div className="mb-1 flex flex-wrap items-center gap-1">
+                  <span className="mr-1 text-sm font-medium">{e.name}</span>
+                  {e.sources.length === 0 && <Badge tone="gray">연결된 과제 없음</Badge>}
+                  {e.sources.map((src) => (
+                    <Badge key={src.assignmentId} tone={!src.submitted ? 'red' : src.score === null ? 'yellow' : 'green'}>
+                      {src.title} {!src.submitted ? '미제출' : src.score === null ? '채점 전' : `${src.score}/${src.maxScore}`}
+                      {src.total ? ` (${src.passed}/${src.total} 통과)` : ''}
+                    </Badge>
+                  ))}
+                  {e.editedByTutor && <Badge tone="blue">수정함</Badge>}
+                </div>
+                <Field label={`${e.name} 활동평가`} htmlFor={`eval-${e.userId}`} hideLabel error={formState.errors.tuteeEvaluations?.[i]?.text?.message}>
+                  <textarea id={`eval-${e.userId}`} rows={3} className="input" {...register(`tuteeEvaluations.${i}.text`)} />
+                </Field>
+              </div>
             ))}
-          </ul>
-          {missingEval.length > 0 && <p className="mt-2 text-xs text-gray-500">튜티가 회차 화면에서 직접 입력합니다.</p>}
+          </div>
         </Card>
       )}
 
@@ -187,5 +202,12 @@ function WeeklyEditor({ report: r, onPreview }: { report: WeeklyReport; onPrevie
 }
 
 function pick(r: WeeklyReport): WeeklyForm {
-  return { learningMethod: r.learningMethod, textbook: r.textbook, topic: r.topic, content: r.content, achievements: r.achievements };
+  return {
+    learningMethod: r.learningMethod,
+    textbook: r.textbook,
+    topic: r.topic,
+    content: r.content,
+    achievements: r.achievements,
+    tuteeEvaluations: r.tuteeEvaluations.map((e) => ({ userId: e.userId, text: e.text })),
+  };
 }

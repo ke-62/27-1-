@@ -39,16 +39,14 @@ export function WeeklyReportPreview({ report: r, teamName }: { report: WeeklyRep
             <thead>
               <tr className="bg-gray-50">
                 <th className="border border-gray-300 px-2 py-1">이름</th>
-                <th className="border border-gray-300 px-2 py-1">이해도</th>
-                <th className="border border-gray-300 px-2 py-1">소감</th>
+                <th className="border border-gray-300 px-2 py-1">활동평가</th>
               </tr>
             </thead>
             <tbody>
               {r.tuteeEvaluations.map((e) => (
                 <tr key={e.userId}>
                   <td className="border border-gray-300 px-2 py-1">{e.name}</td>
-                  <td className="border border-gray-300 px-2 py-1 text-center">{e.understanding ?? '미입력'}</td>
-                  <td className="border border-gray-300 px-2 py-1">{e.comment || '-'}</td>
+                  <td className="whitespace-pre-wrap border border-gray-300 px-2 py-1">{e.text || '-'}</td>
                 </tr>
               ))}
             </tbody>

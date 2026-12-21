@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp, TUTOR, TUTEE } from '@/test/utils';
@@ -34,15 +34,23 @@ describe('주간보고서', () => {
     expect(screen.getByRole('article', { name: '주간보고서 미리보기' })).toHaveTextContent('함수와 재귀');
   });
 
-  it('신입생SW역량 팀의 튜티는 활동평가를 입력한다', async () => {
+  it('신입생SW역량 활동평가는 튜터가 과제에 남긴 점수와 코멘트로 채워지고, 튜터가 다듬을 수 있다', async () => {
+    const db = getDb();
+    db.weekly.find((w) => w.sessionId === 2)!.status = 'DRAFT';
+    db.submissions = db.submissions.filter((x) => x.userId !== 3);
     const user = userEvent.setup();
-    renderApp('/teams/1/sessions/1/evaluation', { userId: TUTEE });
-    const submit = await screen.findByRole('button', { name: '제출' });
-    expect(submit).toBeDisabled();
-    await user.click(screen.getByRole('radio', { name: /4\s*이해했다/ }));
-    await user.click(submit);
-    expect(await screen.findByRole('heading', { name: '1회차' })).toBeInTheDocument();
-    expect(getDb().evaluations[0]).toMatchObject({ sessionId: 1, userId: TUTEE, understanding: 4 });
+    renderApp('/teams/1/sessions/2/report', { userId: TUTOR });
+    const first = await screen.findByLabelText('박튜티 활동평가');
+    expect(first).toHaveValue('반복문 손풀이: 9/10점. 풀이 과정이 깔끔합니다.');
+    expect(screen.getByLabelText('최튜티 활동평가')).toHaveValue('반복문 손풀이: 미제출');
+
+    await user.clear(first);
+    await user.type(first, '반복문 손풀이 9점, 풀이 과정을 깔끔하게 정리함.');
+    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await waitFor(() =>
+      expect(getDb().evaluations).toContainEqual({ sessionId: 2, userId: TUTEE, text: '반복문 손풀이 9점, 풀이 과정을 깔끔하게 정리함.' }),
+    );
+    expect(await screen.findByText('수정함')).toBeInTheDocument();
   });
 
   it('결과보고서는 차시별 표와 튜티별 결석을 집계한다', async () => {

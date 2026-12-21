@@ -11,7 +11,7 @@ import { useInvalidateSession, useSession } from '@/hooks/queries';
 import { useNumberParam, useTeamContext } from '@/hooks/useTeamContext';
 import { useNow } from '@/hooks/useNow';
 import { elapsedMinutes, formatDate, formatDateTime, formatMinutes, formatTime, placeToString } from '@/lib/format';
-import { findProgram, findTrack } from '@/lib/programs';
+import { findTrack } from '@/lib/programs';
 import { useAuth } from '@/features/auth/AuthContext';
 import { EVIDENCE_LABEL } from '@/lib/labels';
 
@@ -286,17 +286,11 @@ function AttendanceCard({ session: s, team }: { session: Session; team: Team }) 
 }
 
 function ReportLinks({ session: s, team, isTutor }: { session: Session; team: Team; isTutor: boolean }) {
-  const needsEval = findProgram(team.program).requiresTuteeEvaluation;
   return (
     <div className="grid gap-2">
       <LinkButton to={`/teams/${team.id}/sessions/${s.id}/report`} size="lg" variant={isTutor ? 'primary' : 'secondary'}>
         {isTutor ? (s.weeklyReportStatus === 'SUBMITTED' ? '주간보고서 보기' : '주간보고서 작성') : '주간보고서 보기'}
       </LinkButton>
-      {!isTutor && needsEval && (
-        <LinkButton to={`/teams/${team.id}/sessions/${s.id}/evaluation`} size="lg">
-          활동평가 입력
-        </LinkButton>
-      )}
       {isTutor && (
         <Link to={`/teams/${team.id}/assignments/new?sessionId=${s.id}`} className="text-center text-sm font-medium text-brand-700">
           이 회차에 과제 내기 →
