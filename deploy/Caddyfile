@@ -1,0 +1,13 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# DOMAIN 에 도메인을 넣으면 Let's Encrypt 인증서를 자동으로 받아 HTTPS 로 서비스한다.
+# 카메라(getUserMedia)는 HTTPS 에서만 동작하므로 운영과 개발 서버 모두 HTTPS 로 연다.
+{$DOMAIN} {
+	encode gzip zstd
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy frontend:80 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

@@ -11,6 +11,8 @@ import { MembersPage } from './pages/team/MembersPage';
 import { SessionListPage } from './pages/sessions/SessionListPage';
 import { SessionDetailPage } from './pages/sessions/SessionDetailPage';
 import { CapturePage } from './pages/sessions/CapturePage';
+import { WeeklyReportPage } from './pages/reports/WeeklyReportPage';
+import { TuteeEvaluationPage } from './pages/reports/TuteeEvaluationPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export const routes = [
@@ -44,6 +46,8 @@ export const routes = [
               { path: 'sessions', element: <SessionListPage /> },
               { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
               { path: 'sessions/:sessionId/capture/:kind', element: <CapturePage /> },
+              { path: 'sessions/:sessionId/report', element: <WeeklyReportPage /> },
+              { path: 'sessions/:sessionId/evaluation', element: <TuteeEvaluationPage /> },
             ],
           },
         ],

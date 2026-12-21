@@ -1,0 +1,12 @@
+# 백엔드 없이 프론트엔드만 목 서버 모드로 띄워 시연, 사용자 테스트할 때 쓴다.
+#   docker compose -f docker-compose.mock.yml up -d --build   → http://localhost:8081
+services:
+  frontend-mock:
+    build:
+      context: ../frontend
+      args:
+        BUILD_MODE: mock
+    ports:
+      - "8081:80"
+    environment:
+      BACKEND_UPSTREAM: http://127.0.0.1:9
