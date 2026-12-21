@@ -13,6 +13,10 @@ import { SessionDetailPage } from './pages/sessions/SessionDetailPage';
 import { CapturePage } from './pages/sessions/CapturePage';
 import { WeeklyReportPage } from './pages/reports/WeeklyReportPage';
 import { TuteeEvaluationPage } from './pages/reports/TuteeEvaluationPage';
+import { AssignmentListPage } from './pages/assignments/AssignmentListPage';
+import { CreateAssignmentPage } from './pages/assignments/CreateAssignmentPage';
+import { AssignmentDetailPage } from './pages/assignments/AssignmentDetailPage';
+import { SubmissionPage } from './pages/assignments/SubmissionPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export const routes = [
@@ -48,6 +52,10 @@ export const routes = [
               { path: 'sessions/:sessionId/capture/:kind', element: <CapturePage /> },
               { path: 'sessions/:sessionId/report', element: <WeeklyReportPage /> },
               { path: 'sessions/:sessionId/evaluation', element: <TuteeEvaluationPage /> },
+              { path: 'assignments', element: <AssignmentListPage /> },
+              { path: 'assignments/new', element: <CreateAssignmentPage /> },
+              { path: 'assignments/:assignmentId', element: <AssignmentDetailPage /> },
+              { path: 'assignments/:assignmentId/submissions/:submissionId', element: <SubmissionPage /> },
             ],
           },
         ],
