@@ -1,0 +1,18 @@
+export const qk = {
+  me: ['me'] as const,
+  programs: ['programs'] as const,
+  teams: ['teams'] as const,
+  team: (id: number) => ['teams', id] as const,
+  favorites: ['places', 'favorites'] as const,
+  sessions: (teamId: number) => ['teams', teamId, 'sessions'] as const,
+  session: (id: number) => ['sessions', id] as const,
+  weekly: (sessionId: number) => ['sessions', sessionId, 'weekly'] as const,
+  dashboard: (teamId: number) => ['teams', teamId, 'dashboard'] as const,
+  result: (teamId: number) => ['teams', teamId, 'result'] as const,
+  assignments: (teamId: number) => ['teams', teamId, 'assignments'] as const,
+  assignment: (id: number) => ['assignments', id] as const,
+  submissions: (assignmentId: number) => ['assignments', assignmentId, 'submissions'] as const,
+  mySubmissions: (assignmentId: number) => ['assignments', assignmentId, 'submissions', 'me'] as const,
+  submission: (id: number) => ['submissions', id] as const,
+  notifications: ['notifications'] as const,
+};

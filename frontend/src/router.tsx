@@ -1,7 +1,51 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { GuestOnly, RequireAuth } from './features/auth/guards';
+import { AppLayout, PlainContainer } from './layouts/AppLayout';
+import { TeamLayout } from './layouts/TeamLayout';
+import { LoginPage } from './pages/auth/LoginPage';
+import { SignupPage } from './pages/auth/SignupPage';
+import { TeamListPage } from './pages/teams/TeamListPage';
+import { CreateTeamPage } from './pages/teams/CreateTeamPage';
+import { JoinTeamPage } from './pages/teams/JoinTeamPage';
+import { MembersPage } from './pages/team/MembersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
-// 화면별 라우트는 기능 구현 회차마다 추가한다.
-export const routes = [{ path: '*', element: <NotFoundPage /> }];
+export const routes = [
+  {
+    element: <GuestOnly />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/signup', element: <SignupPage /> },
+    ],
+  },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          {
+            element: <PlainContainer />,
+            children: [
+              { path: '/', element: <TeamListPage /> },
+              { path: '/teams/new', element: <CreateTeamPage /> },
+              { path: '/join', element: <JoinTeamPage /> },
+            ],
+          },
+          {
+            path: '/teams/:teamId',
+            element: <TeamLayout />,
+            children: [
+              { index: true, element: <Navigate to="members" replace /> },
+              { path: 'members', element: <MembersPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  { path: '/teams', element: <Navigate to="/" replace /> },
+  { path: '*', element: <NotFoundPage /> },
+];
 
 export const router = createBrowserRouter(routes);
