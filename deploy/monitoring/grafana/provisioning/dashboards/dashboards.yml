@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: tutoring
+    folder: 튜터링 플랫폼
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
