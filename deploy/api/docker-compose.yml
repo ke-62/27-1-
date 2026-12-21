@@ -1,0 +1,126 @@
+# API 서버 구성. 채점 워커는 별도 서버(../judge)에서 실행한다.
+# dev 와 prod 는 env 파일과 프로젝트 이름만 바꿔 같은 파일로 띄운다.
+#   docker compose --env-file env/dev.env  -p tutoring-dev  up -d
+#   docker compose --env-file env/prod.env -p tutoring-prod up -d
+# 배포와 롤백은 ../scripts/deploy.sh, ../scripts/rollback.sh 로 한다.
+services:
+  # 외부에 열리는 유일한 서비스. Let's Encrypt 인증서로 HTTPS 를 종단하고
+  # 프론트엔드 정적 파일과 Spring Boot API 로 나누어 프록시한다.
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    # 갱신된 인증서를 읽도록 6시간마다 설정을 다시 읽는다.
+    command: ["/bin/sh", "-c", "while :; do sleep 6h; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    depends_on: [frontend, backend]
+
+  # 인증서 자동 갱신(12시간마다 확인, 만료 30일 전부터 갱신). 최초 발급은 ../scripts/init-letsencrypt.sh
+  certbot:
+    image: certbot/certbot:v2.11.0
+    restart: unless-stopped
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+
+  frontend:
+    image: ${FRONTEND_IMAGE}:${FRONTEND_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      BACKEND_UPSTREAM: http://backend:8080
+
+  backend:
+    image: ${BACKEND_IMAGE}:${BACKEND_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILE}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      # 증빙사진과 제출 파일은 S3 호환 오브젝트 스토리지에 저장하고 presigned URL 로 내준다.
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT}
+      STORAGE_REGION: ${STORAGE_REGION}
+      STORAGE_BUCKET: ${STORAGE_BUCKET}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY}
+      STORAGE_PRESIGNED_TTL_SECONDS: ${STORAGE_PRESIGNED_TTL_SECONDS:-600}
+      # Actuator 는 외부에 열지 않는 관리 포트로 분리해 Prometheus 만 읽는다.
+      MANAGEMENT_SERVER_PORT: 8081
+      TZ: Asia/Seoul
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # MySQL 은 포트를 열지 않는다(같은 compose 네트워크의 backend 만 접근).
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: Asia/Seoul
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 10
+
+  # 채점 큐. 채점 서버가 접근해야 하므로 내부망(사설 IP)에만 열고 비밀번호를 건다.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    ports:
+      - "${PRIVATE_IP}:6379:6379"
+    volumes:
+      - redis:/data
+
+  # 모니터링(--profile monitoring). 외부에 열지 않고 SSH 터널로 접속한다.
+  #   ssh -L 3000:127.0.0.1:3000 <서버>  → http://localhost:3000
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: unless-stopped
+    profiles: ["monitoring"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    restart: unless-stopped
+    profiles: ["monitoring"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+
+volumes:
+  letsencrypt:
+  certbot_www:
+  mysql:
+  redis:
+  prometheus:
+  grafana:

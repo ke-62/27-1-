@@ -1,5 +1,9 @@
 name: frontend-ci
 
+# PR: 린트, 타입 검사, 테스트, 빌드
+# main 병합: 위 검사 후 GHCR 에 이미지(dev, 커밋 SHA 태그)를 올리고 dev 서버에 자동 배포
+# 운영 배포는 버전 태그(release.yml)로 한다.
+
 on:
   pull_request:
     paths: ["frontend/**", ".github/workflows/frontend-ci.yml"]
@@ -54,3 +58,20 @@ jobs:
           tags: |
             ${{ steps.name.outputs.image }}:dev
             ${{ steps.name.outputs.image }}:${{ github.sha }}
+
+  deploy-dev:
+    needs: docker
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency: deploy-dev
+    steps:
+      # 서버 접속 정보는 저장소 Secrets 로만 관리한다. DB 비밀번호 등은 서버의 env/dev.env 에 있다.
+      - uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEV_SSH_HOST }}
+          username: ${{ secrets.DEV_SSH_USER }}
+          key: ${{ secrets.DEV_SSH_KEY }}
+          script: |
+            cd ${{ secrets.DEPLOY_PATH }}
+            git pull --ff-only
+            deploy/scripts/deploy.sh dev ${{ github.sha }}
