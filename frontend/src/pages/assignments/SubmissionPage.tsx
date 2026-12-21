@@ -10,6 +10,7 @@ import { useToast } from '@/components/Toast';
 import { useAssignment, useSubmission } from '@/hooks/queries';
 import { useNumberParam, useTeamContext } from '@/hooks/useTeamContext';
 import { formatDateTime } from '@/lib/format';
+import { SignedImage } from '@/components/SignedImage';
 
 export function SubmissionPage() {
   const { teamId, isTutor } = useTeamContext();
@@ -47,7 +48,7 @@ export function SubmissionPage() {
               {s.files.map((f) =>
                 f.contentType.startsWith('image/') ? (
                   <a key={f.id} href={f.url} target="_blank" rel="noreferrer">
-                    <img src={f.url} alt={f.name} className="w-full rounded-lg border" />
+                    <SignedImage src={f.url} alt={f.name} className="w-full rounded-lg border" />
                   </a>
                 ) : (
                   <a key={f.id} href={f.url} target="_blank" rel="noreferrer" className="rounded-lg border p-3 text-sm text-brand-700 underline">

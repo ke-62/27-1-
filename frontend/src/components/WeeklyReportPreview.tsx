@@ -2,6 +2,7 @@ import type { WeeklyReport } from '@/api/types';
 import { PROGRAM_LABEL } from '@/lib/programs';
 import { formatDate, formatMinutes, formatTime, placeToString } from '@/lib/format';
 import { EVIDENCE_LABEL } from '@/lib/labels';
+import { SignedImage } from '@/components/SignedImage';
 
 /** 센터 양식의 구성을 화면에서 미리 보여준다. 실제 제출 파일은 서버가 양식(docx)에 채워 만든다. */
 export function WeeklyReportPreview({ report: r, teamName }: { report: WeeklyReport; teamName: string }) {
@@ -58,7 +59,7 @@ export function WeeklyReportPreview({ report: r, teamName }: { report: WeeklyRep
           const ev = r.evidences.find((e) => e.kind === k);
           return (
             <figure key={k} className="rounded border border-gray-300 p-1">
-              {ev ? <img src={ev.imageUrl} alt={EVIDENCE_LABEL[k]} className="w-full" /> : <div className="flex aspect-[4/3] items-center justify-center bg-gray-50 text-gray-400">미촬영</div>}
+              {ev ? <SignedImage src={ev.imageUrl} alt={EVIDENCE_LABEL[k]} className="w-full" /> : <div className="flex aspect-[4/3] items-center justify-center bg-gray-50 text-gray-400">미촬영</div>}
               <figcaption className="mt-1 text-center text-xs text-gray-500">{EVIDENCE_LABEL[k]}</figcaption>
             </figure>
           );

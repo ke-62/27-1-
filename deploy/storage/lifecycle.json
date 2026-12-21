@@ -1,0 +1,22 @@
+{
+  "Rules": [
+    {
+      "ID": "evidence-delete-after-semester",
+      "Filter": { "Prefix": "evidence/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 180 }
+    },
+    {
+      "ID": "submission-delete-after-semester",
+      "Filter": { "Prefix": "submissions/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 180 }
+    },
+    {
+      "ID": "abort-incomplete-upload",
+      "Filter": { "Prefix": "" },
+      "Status": "Enabled",
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    }
+  ]
+}

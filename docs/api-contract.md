@@ -6,6 +6,7 @@
 - 인증: `Authorization: Bearer <JWT>`
 - 오류 응답: `{ "status": 400, "code": "INVALID_ATTENDANCE_CODE", "message": "사용자에게 보여줄 문장" }`
 - 시각은 모두 ISO-8601(UTC) 문자열
+- 증빙사진(`imageUrl`)과 제출 파일(`url`)은 오브젝트 스토리지의 유효 시간이 있는 presigned URL 이다. 만료되면 프론트엔드가 해당 API 를 다시 불러 새 URL 을 받는다. 업로드는 워터마크 합성을 위해 지금처럼 API 서버를 거친다.
 
 ## 인증
 
