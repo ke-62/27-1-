@@ -1,11 +1,20 @@
 import type { ApiError } from './types';
 
 const TOKEN_KEY = 'tutoring.accessToken';
+const REFRESH_KEY = 'tutoring.refreshToken';
 
+/** 액세스 토큰(짧은 만료)과 재발급 토큰(긴 만료)을 보관한다. */
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  getRefresh: () => localStorage.getItem(REFRESH_KEY),
+  set: (token: string, refreshToken?: string) => {
+    localStorage.setItem(TOKEN_KEY, token);
+    if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
+  },
+  clear: () => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+  },
 };
 
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '/api';
@@ -22,7 +31,7 @@ export class HttpError extends Error implements ApiError {
 
 type Listener = () => void;
 const unauthorizedListeners = new Set<Listener>();
-/** 401 응답이 오면 호출된다(로그아웃 처리용). */
+/** 토큰 재발급까지 실패해 인증이 끊기면 호출된다(로그아웃 처리용). */
 export function onUnauthorized(fn: Listener) {
   unauthorizedListeners.add(fn);
   return () => unauthorizedListeners.delete(fn);
@@ -45,10 +54,51 @@ async function parseError(res: Response): Promise<HttpError> {
   return new HttpError(res.status, code, message);
 }
 
+let refreshing: Promise<boolean> | null = null;
+
+/** 재발급 토큰으로 새 액세스 토큰을 받는다. 동시에 여러 요청이 401 을 받아도 재발급은 한 번만 한다. */
+function refreshAccessToken(): Promise<boolean> {
+  const refreshToken = tokenStore.getRefresh();
+  if (!refreshToken) return Promise.resolve(false);
+  refreshing ??= fetch(buildUrl('/auth/refresh'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  })
+    .then(async (res) => {
+      if (!res.ok) return false;
+      const body = (await res.json()) as { accessToken: string; refreshToken?: string };
+      tokenStore.set(body.accessToken, body.refreshToken);
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+/**
+ * 액세스 토큰을 붙여 요청하고, 만료(401)되면 한 번 재발급한 뒤 다시 요청한다.
+ * 재발급도 실패하면 로그아웃 리스너를 호출한다.
+ */
+async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const send = () => {
+    const headers = new Headers(init.headers);
+    const token = tokenStore.get();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return fetch(buildUrl(path), { ...init, headers });
+  };
+  let res = await send();
+  if (res.status === 401 && tokenStore.get() && !path.startsWith('/auth/')) {
+    if (await refreshAccessToken()) res = await send();
+    if (res.status === 401) unauthorizedListeners.forEach((fn) => fn());
+  }
+  return res;
+}
+
 async function request<T>(method: string, path: string, body?: unknown, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
-  const token = tokenStore.get();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
   let payload: BodyInit | undefined;
   if (body instanceof FormData) {
     payload = body;
@@ -56,8 +106,7 @@ async function request<T>(method: string, path: string, body?: unknown, init?: R
     headers.set('Content-Type', 'application/json');
     payload = JSON.stringify(body);
   }
-  const res = await fetch(buildUrl(path), { ...init, method, headers, body: payload });
-  if (res.status === 401) unauthorizedListeners.forEach((fn) => fn());
+  const res = await authFetch(path, { ...init, method, headers, body: payload });
   if (!res.ok) throw await parseError(res);
   if (res.status === 204) return undefined as T;
   const type = res.headers.get('Content-Type') ?? '';
@@ -74,10 +123,7 @@ export const http = {
 
 /** docx 등 파일을 받아 브라우저 다운로드로 저장한다. */
 export async function downloadFile(path: string, fallbackName: string) {
-  const headers = new Headers();
-  const token = tokenStore.get();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  const res = await fetch(buildUrl(path), { headers });
+  const res = await authFetch(path);
   if (!res.ok) throw await parseError(res);
   const blob = await res.blob();
   const disposition = res.headers.get('Content-Disposition') ?? '';

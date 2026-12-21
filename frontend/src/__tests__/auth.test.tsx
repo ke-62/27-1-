@@ -27,6 +27,21 @@ describe('인증', () => {
     await user.click(screen.getByRole('button', { name: '로그인' }));
     expect(await screen.findByText('C언어 기초 튜터링')).toBeInTheDocument();
     expect(tokenStore.get()).toBe('mock-token-1');
+    expect(tokenStore.getRefresh()).toBe('mock-refresh-1');
+  });
+
+  it('액세스 토큰이 만료되면 재발급 토큰으로 갱신하고 이어서 요청한다', async () => {
+    tokenStore.set('mock-token-1-expired', 'mock-refresh-1');
+    renderApp('/');
+    expect(await screen.findByText('C언어 기초 튜터링')).toBeInTheDocument();
+    expect(tokenStore.get()).toBe('mock-token-1');
+  });
+
+  it('재발급 토큰도 유효하지 않으면 로그인 화면으로 보낸다', async () => {
+    tokenStore.set('mock-token-1-expired', 'mock-refresh-999');
+    renderApp('/');
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+    await waitFor(() => expect(tokenStore.get()).toBeNull());
   });
 
   it('가입은 재학생 인증 후 계정 만들기 순서로 진행한다', async () => {

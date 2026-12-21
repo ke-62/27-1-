@@ -52,6 +52,7 @@ export interface LoginRequest {
 }
 export interface TokenResponse {
   accessToken: string;
+  refreshToken: string;
   user: User;
 }
 export interface User {

@@ -16,7 +16,9 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
-  const [status, setStatus] = useState<AuthState['status']>(() => (tokenStore.get() ? 'loading' : 'anonymous'));
+  const [status, setStatus] = useState<AuthState['status']>(() =>
+    tokenStore.get() || tokenStore.getRefresh() ? 'loading' : 'anonymous',
+  );
 
   const signOut = useCallback(() => {
     tokenStore.clear();
@@ -26,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const signIn = useCallback((res: TokenResponse) => {
-    tokenStore.set(res.accessToken);
+    tokenStore.set(res.accessToken, res.refreshToken);
     setUser(res.user);
     setStatus('authenticated');
   }, []);

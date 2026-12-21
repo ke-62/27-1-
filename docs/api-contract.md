@@ -13,7 +13,8 @@
 | --- | --- | --- |
 | POST | /auth/portal-verify | 포털 학번, 비밀번호로 재학생 1회 확인. 비밀번호는 저장하지 않음. `verificationToken` 반환 |
 | POST | /auth/signup | `verificationToken` + 서비스 아이디, 비밀번호로 가입, 토큰 반환 |
-| POST | /auth/login | 서비스 계정 로그인, `{ accessToken, user }` |
+| POST | /auth/login | 서비스 계정 로그인, `{ accessToken, refreshToken, user }` |
+| POST | /auth/refresh | `{ refreshToken }` 으로 액세스 토큰 재발급, `{ accessToken, refreshToken? }`. 실패하면 401 |
 | GET | /users/me | 내 정보 |
 | GET | /programs | 프로그램별 이수 기준과 체크리스트(설정 데이터) |
 

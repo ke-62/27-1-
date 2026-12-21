@@ -39,10 +39,15 @@ function fail(status: number, code: string, message: string) {
   return HttpResponse.json({ status, code, message }, { status });
 }
 
+/** 목 토큰: 액세스 mock-token-{id}, 만료된 액세스 mock-token-{id}-expired, 재발급 mock-refresh-{id} */
 function currentUserId(request: Request): number | null {
   const auth = request.headers.get('Authorization') ?? '';
   const m = /^Bearer mock-token-(\d+)$/.exec(auth);
   return m ? Number(m[1]) : null;
+}
+
+function issueTokens(userId: number) {
+  return { accessToken: `mock-token-${userId}`, refreshToken: `mock-refresh-${userId}` };
 }
 
 class MockError extends Error {
@@ -405,7 +410,7 @@ export const handlers = [
     saveDb();
     const { password: _pw, ...view } = user;
     void _pw;
-    return HttpResponse.json({ accessToken: `mock-token-${user.id}`, user: view });
+    return HttpResponse.json({ ...issueTokens(user.id), user: view });
   }),
 
   http.post(`${API}/auth/login`, async ({ request }) => {
@@ -415,7 +420,18 @@ export const handlers = [
     if (!user) return fail(401, 'INVALID_CREDENTIALS', '아이디 또는 비밀번호가 올바르지 않습니다.');
     const { password: _pw, ...view } = user;
     void _pw;
-    return HttpResponse.json({ accessToken: `mock-token-${user.id}`, user: view });
+    return HttpResponse.json({ ...issueTokens(user.id), user: view });
+  }),
+
+  http.post(`${API}/auth/refresh`, async ({ request }) => {
+    await delay(100);
+    const body = (await request.json()) as { refreshToken?: string };
+    const m = /^mock-refresh-(\d+)$/.exec(body.refreshToken ?? '');
+    const userId = m ? Number(m[1]) : null;
+    if (!userId || !getDb().users.some((u) => u.id === userId)) {
+      return fail(401, 'INVALID_REFRESH_TOKEN', '다시 로그인해 주세요.');
+    }
+    return HttpResponse.json(issueTokens(userId));
   }),
 
   http.get(
