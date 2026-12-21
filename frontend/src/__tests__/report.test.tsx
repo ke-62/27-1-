@@ -45,4 +45,11 @@ describe('주간보고서', () => {
     expect(getDb().evaluations[0]).toMatchObject({ sessionId: 1, userId: TUTEE, understanding: 4 });
   });
 
+  it('결과보고서는 차시별 표와 튜티별 결석을 집계한다', async () => {
+    renderApp('/teams/1/result-report', { userId: TUTOR });
+    expect(await screen.findByText('4차시 / 6시간 20분')).toBeInTheDocument();
+    expect(screen.getByText('주간보고서 미작성')).toBeInTheDocument();
+    const rows = screen.getAllByRole('row');
+    expect(rows.some((r) => /최튜티\s*1회/.test(r.textContent ?? ''))).toBe(true);
+  });
 });
