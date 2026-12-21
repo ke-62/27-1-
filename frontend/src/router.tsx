@@ -8,6 +8,9 @@ import { TeamListPage } from './pages/teams/TeamListPage';
 import { CreateTeamPage } from './pages/teams/CreateTeamPage';
 import { JoinTeamPage } from './pages/teams/JoinTeamPage';
 import { MembersPage } from './pages/team/MembersPage';
+import { SessionListPage } from './pages/sessions/SessionListPage';
+import { SessionDetailPage } from './pages/sessions/SessionDetailPage';
+import { CapturePage } from './pages/sessions/CapturePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export const routes = [
@@ -36,8 +39,11 @@ export const routes = [
             path: '/teams/:teamId',
             element: <TeamLayout />,
             children: [
-              { index: true, element: <Navigate to="members" replace /> },
+              { index: true, element: <Navigate to="sessions" replace /> },
               { path: 'members', element: <MembersPage /> },
+              { path: 'sessions', element: <SessionListPage /> },
+              { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
+              { path: 'sessions/:sessionId/capture/:kind', element: <CapturePage /> },
             ],
           },
         ],
