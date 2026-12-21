@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assignmentApi } from '@/api/endpoints';
@@ -6,6 +6,7 @@ import { errorMessage } from '@/api/client';
 import { qk } from '@/api/queryKeys';
 import type { Assignment } from '@/api/types';
 import { Badge, Button, Card, EmptyState, ErrorState, Loading, PageHeader } from '@/components/ui';
+import { CodeEditor, C_TEMPLATE } from '@/components/CodeEditor';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { useToast } from '@/components/Toast';
 import { useAssignment, useMySubmissions, useSubmissions } from '@/hooks/queries';
@@ -96,13 +97,7 @@ function TuteeSubmit({ assignment: a }: { assignment: Assignment }) {
   const mine = useMySubmissions(a.id);
   return (
     <div className="space-y-4">
-      {a.type === 'CODE' ? (
-        <Card title="코드 제출 (C)">
-          <p className="text-sm text-gray-500">코드 편집기와 자동채점은 채점 워커 연동 후 제공합니다.</p>
-        </Card>
-      ) : (
-        <FileSubmit assignment={a} />
-      )}
+      {a.type === 'CODE' ? <CodeSubmit assignment={a} lastCode={mine.data?.[0]?.code ?? null} /> : <FileSubmit assignment={a} />}
       <Card title="내 제출 기록">
         {mine.isPending && <Loading />}
         {mine.data?.length === 0 && <EmptyState title="아직 제출하지 않았습니다" />}
@@ -146,6 +141,34 @@ function useAfterSubmit(a: Assignment) {
     qc.invalidateQueries({ queryKey: qk.assignment(a.id) });
     qc.invalidateQueries({ queryKey: qk.assignments(a.teamId) });
   };
+}
+
+const DRAFT_KEY = (id: number) => `tutoring.codeDraft.${id}`;
+
+function CodeSubmit({ assignment: a, lastCode }: { assignment: Assignment; lastCode: string | null }) {
+  const [code, setCode] = useState(() => localStorage.getItem(DRAFT_KEY(a.id)) ?? lastCode ?? C_TEMPLATE);
+  const after = useAfterSubmit(a);
+  const toast = useToast();
+  useEffect(() => {
+    const id = setTimeout(() => localStorage.setItem(DRAFT_KEY(a.id), code), 500);
+    return () => clearTimeout(id);
+  }, [a.id, code]);
+  const submit = useMutation({
+    mutationFn: () => assignmentApi.submitCode(a.id, code),
+    onSuccess: () => {
+      after();
+      toast.show('제출했습니다. 채점 결과를 기다려 주세요.', 'success');
+    },
+    onError: (e) => toast.show(errorMessage(e), 'error'),
+  });
+  return (
+    <Card title="코드 제출 (C)">
+      <CodeEditor value={code} onChange={setCode} />
+      <Button block size="lg" className="mt-3" loading={submit.isPending} disabled={!code.trim()} onClick={() => submit.mutate()}>
+        {a.mySubmission ? '다시 제출' : '제출'}
+      </Button>
+    </Card>
+  );
 }
 
 const ACCEPT = 'image/*,application/pdf';

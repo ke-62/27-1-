@@ -4,6 +4,7 @@ import { assignmentApi } from '@/api/endpoints';
 import { errorMessage } from '@/api/client';
 import { qk } from '@/api/queryKeys';
 import { Badge, Button, Card, ErrorState, Field, Loading, PageHeader } from '@/components/ui';
+import { CodeEditor } from '@/components/CodeEditor';
 import { useToast } from '@/components/Toast';
 import { useAssignment, useSubmission } from '@/hooks/queries';
 import { useNumberParam, useTeamContext } from '@/hooks/useTeamContext';
@@ -29,6 +30,11 @@ export function SubmissionPage() {
         action={s.late ? <Badge tone="red">지각</Badge> : undefined}
       />
       <div className="space-y-4">
+        {s.code != null && (
+          <Card title="제출 코드">
+            <CodeEditor value={s.code} readOnly height={320} />
+          </Card>
+        )}
         {s.files.length > 0 && (
           <Card title="제출 파일">
             <div className="grid gap-3 sm:grid-cols-2">
