@@ -10,8 +10,9 @@
 | --- | --- |
 | `frontend/` | React, TypeScript 기반 PWA (모바일 우선, 튜터용 PC 화면 포함) |
 | `backend/` | Spring Boot API 서버, 격리 채점 워커 (추가 예정) |
-| `deploy/` | Docker Compose, Caddy(HTTPS), dev/prod 환경 분리 |
-| `docs/` | 클라이언트 형태 결정, API 계약, 사용자 테스트 시나리오 |
+| `deploy/` | API 서버와 채점 서버 분리 구성, Nginx와 Let's Encrypt HTTPS, dev/prod 분리, 배포와 롤백, 백업과 복구, 모니터링 |
+| `loadtest/` | k6 동시 제출 부하 테스트 |
+| `docs/` | 화면 흐름도, 클라이언트 형태 결정, API 계약, 사용자 테스트 시나리오 |
 
 ## 프론트엔드 빠른 시작
 

@@ -1,0 +1,66 @@
+name: release
+
+# 운영(prod) 배포: v1.2.0 같은 버전 태그를 푸시하면 검사 후 그 태그로 이미지를 올리고 prod 서버에 배포한다.
+#   git tag v1.2.0 && git push origin v1.2.0
+# 문제가 생기면 서버에서 deploy/scripts/rollback.sh prod 로 직전 버전 이미지로 되돌린다.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tutoring-frontend" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.ref_name }}
+            ${{ steps.name.outputs.image }}:prod
+
+  deploy-prod:
+    needs: image
+    runs-on: ubuntu-latest
+    # 저장소 설정에서 production 환경에 승인자를 지정하면 승인 후에만 배포된다.
+    environment: production
+    concurrency: deploy-prod
+    steps:
+      - uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.PROD_SSH_HOST }}
+          username: ${{ secrets.PROD_SSH_USER }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          script: |
+            cd ${{ secrets.DEPLOY_PATH }}
+            git fetch --tags && git checkout --quiet ${{ github.ref_name }}
+            deploy/scripts/deploy.sh prod ${{ github.ref_name }}
