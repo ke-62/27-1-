@@ -1,0 +1,4 @@
+# API 서버에서 `crontab -e` 로 등록한다. 경로는 레포를 받아 둔 위치로 바꾼다.
+# 매일 04:30 운영 DB, 04:40 개발 DB 백업
+30 4 * * * /opt/tutoring/deploy/scripts/backup-db.sh prod >> /var/log/tutoring-backup.log 2>&1
+40 4 * * * /opt/tutoring/deploy/scripts/backup-db.sh dev  >> /var/log/tutoring-backup.log 2>&1
