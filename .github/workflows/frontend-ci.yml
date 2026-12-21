@@ -60,6 +60,8 @@ jobs:
             ${{ steps.name.outputs.image }}:${{ github.sha }}
 
   deploy-dev:
+    # 서버와 Secrets 를 준비한 뒤 저장소 변수 DEV_DEPLOY_ENABLED=true 로 켠다. 그 전에는 건너뛴다.
+    if: vars.DEV_DEPLOY_ENABLED == 'true'
     needs: docker
     runs-on: ubuntu-latest
     environment: dev

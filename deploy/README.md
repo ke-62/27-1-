@@ -43,7 +43,7 @@
 | main 병합 | `frontend-ci.yml` | 위 검사, GHCR 에 `dev`, `<커밋 SHA>` 태그 이미지, dev 서버 자동 배포 |
 | 버전 태그 `v*.*.*` | `release.yml` | 검사, GHCR 에 `<버전>`, `prod` 태그 이미지, prod 서버 배포(production 환경 승인) |
 
-필요한 GitHub Secrets: `DEV_SSH_HOST`, `DEV_SSH_USER`, `DEV_SSH_KEY`, `PROD_SSH_HOST`, `PROD_SSH_USER`, `PROD_SSH_KEY`, `DEPLOY_PATH`(예: `/opt/tutoring`). GHCR 패키지가 비공개면 서버에서 `docker login ghcr.io` 를 한 번 해 둔다(읽기 전용 토큰).
+서버 준비가 끝나면 저장소 변수(Variables) `DEV_DEPLOY_ENABLED`, `PROD_DEPLOY_ENABLED` 를 `true` 로 두어 배포 단계를 켠다. 그 전에는 검사와 이미지 업로드까지만 하고 배포는 건너뛴다. 필요한 GitHub Secrets: `DEV_SSH_HOST`, `DEV_SSH_USER`, `DEV_SSH_KEY`, `PROD_SSH_HOST`, `PROD_SSH_USER`, `PROD_SSH_KEY`, `DEPLOY_PATH`(예: `/opt/tutoring`). GHCR 패키지가 비공개면 서버에서 `docker login ghcr.io` 를 한 번 해 둔다(읽기 전용 토큰).
 
 ## 3. 배포와 롤백
 
