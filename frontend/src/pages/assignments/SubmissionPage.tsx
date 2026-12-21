@@ -5,6 +5,7 @@ import { errorMessage } from '@/api/client';
 import { qk } from '@/api/queryKeys';
 import { Badge, Button, Card, ErrorState, Field, Loading, PageHeader } from '@/components/ui';
 import { CodeEditor } from '@/components/CodeEditor';
+import { TestResults } from '@/components/TestResults';
 import { useToast } from '@/components/Toast';
 import { useAssignment, useSubmission } from '@/hooks/queries';
 import { useNumberParam, useTeamContext } from '@/hooks/useTeamContext';
@@ -33,6 +34,11 @@ export function SubmissionPage() {
         {s.code != null && (
           <Card title="제출 코드">
             <CodeEditor value={s.code} readOnly height={320} />
+          </Card>
+        )}
+        {a.data.type === 'CODE' && (
+          <Card title="채점 결과">
+            <TestResults submission={s} />
           </Card>
         )}
         {s.files.length > 0 && (
