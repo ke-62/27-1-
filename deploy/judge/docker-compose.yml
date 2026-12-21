@@ -1,0 +1,31 @@
+# 채점 서버 구성. API 서버와 물리적으로 분리된 서버에서 채점 워커만 실행한다.
+#   cp env/judge.env.example env/judge.env   # 값 채우기
+#   sudo ./firewall.sh                       # 외부 통신 차단(최초 1회, 재부팅 시 자동 적용 설정 포함)
+#   docker compose --env-file env/judge.env -p tutoring-judge up -d
+#
+# 워커는 제출 코드를 실행할 컨테이너를 만들기 위해 Docker 제어 권한(docker.sock)을 가진다.
+# 그래서 API 서버, 데이터베이스와 다른 서버에 두어 만일의 침해가 번지지 않게 한다.
+# 실행 컨테이너 자체의 제한(network none, 읽기 전용, 메모리, CPU, 프로세스 수, seccomp 등)은 워커가 건다.
+services:
+  judge-worker:
+    image: ${JUDGE_IMAGE}:${JUDGE_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      # API 서버 사설 IP 의 Redis 채점 큐
+      REDIS_HOST: ${API_PRIVATE_IP}
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JUDGE_CONCURRENCY: ${JUDGE_CONCURRENCY:-2}
+      TZ: Asia/Seoul
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # 워커 자체도 루트 권한 상승을 막는다.
+    security_opt:
+      - no-new-privileges:true
+    networks: [judge]
+
+networks:
+  judge:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-judge
