@@ -15,6 +15,7 @@ const schema = z.object({
   subject: z.string().trim().min(1, '과목을 입력해 주세요.').max(40),
   program: z.enum(['STUDENT_LEARNING', 'FRESHMAN_SW']),
   track: z.enum(['CORE', 'PLUS']),
+  centerTeamNumber: z.string().trim().regex(/^([1-9]\d*)?$/, '숫자만 입력해 주세요.'),
 });
 type Form = z.infer<typeof schema>;
 
@@ -24,7 +25,7 @@ export function CreateTeamPage() {
   const { data: programs } = usePrograms();
   const { register, handleSubmit, control, watch, formState } = useForm<Form>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', subject: '', program: 'STUDENT_LEARNING', track: 'CORE' },
+    defaultValues: { name: '', subject: '', program: 'STUDENT_LEARNING', track: 'CORE', centerTeamNumber: '' },
   });
   const create = useMutation({
     mutationFn: teamApi.create,
@@ -40,12 +41,20 @@ export function CreateTeamPage() {
   return (
     <>
       <PageHeader title="튜터링 팀 개설" back="/" />
-      <form onSubmit={handleSubmit((v) => create.mutate(v))} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit((v) => create.mutate({ ...v, centerTeamNumber: v.centerTeamNumber ? Number(v.centerTeamNumber) : null }))} className="space-y-4" noValidate>
         <Field label="팀명" htmlFor="name" error={formState.errors.name?.message}>
           <input id="name" className="input" {...register('name')} />
         </Field>
         <Field label="과목" htmlFor="subject" error={formState.errors.subject?.message}>
           <input id="subject" className="input" placeholder="예: C프로그래밍" {...register('subject')} />
+        </Field>
+        <Field
+          label="센터 팀 번호(선택)"
+          htmlFor="centerTeamNumber"
+          hint="선발 결과 공지 표의 순번입니다. 보고서 파일명(팀번호[팀명]N회차)에 쓰이며, 나중에 팀 정보에서 넣어도 됩니다."
+          error={formState.errors.centerTeamNumber?.message}
+        >
+          <input id="centerTeamNumber" className="input" inputMode="numeric" {...register('centerTeamNumber')} />
         </Field>
         <div>
           <span className="label">프로그램 종류</span>

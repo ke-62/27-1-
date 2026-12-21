@@ -40,6 +40,7 @@ export interface DbTeam {
   program: ProgramType;
   track: TrackType;
   inviteCode: string;
+  centerTeamNumber: number | null;
   trackHistory: TrackChange[];
   checklist: Partial<Record<ChecklistKey, boolean>>;
   createdAt: string;
@@ -108,6 +109,7 @@ export function seed(now = Date.now()): Db {
       program: 'FRESHMAN_SW',
       track: 'CORE',
       inviteCode: 'C0DE24',
+      centerTeamNumber: 12,
       trackHistory: [{ from: null, to: 'CORE', changedAt: iso(created) }],
       checklist: { OT: true },
       createdAt: iso(created),
@@ -143,6 +145,7 @@ export function seed(now = Date.now()): Db {
     sessionId: i + 1,
     learningMethod: '개념 설명 후 문제 풀이',
     textbook: '튜터 자체 교안',
+    suggestions: '',
     topic,
     content: `${topic} 개념을 정리하고 예제 문제를 함께 풀었다.`,
     achievements: '튜티 전원이 예제 문제를 스스로 해결했다.',

@@ -32,6 +32,7 @@ export function useTeamMutations(teamId: number) {
     reject: useMutation({ mutationFn: (membershipId: number) => teamApi.reject(teamId, membershipId), onSuccess }),
     changeTrack: useMutation({ mutationFn: (track: TrackType) => teamApi.changeTrack(teamId, track), onSuccess }),
     regenerateInvite: useMutation({ mutationFn: () => teamApi.regenerateInvite(teamId), onSuccess }),
+    setCenterNumber: useMutation({ mutationFn: (n: number | null) => teamApi.setCenterNumber(teamId, n), onSuccess }),
   };
 }
 

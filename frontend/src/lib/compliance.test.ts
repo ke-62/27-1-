@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { predictShortfall, summarizeCompliance, type SessionLike } from './compliance';
+import { minTuteeAttendance, predictShortfall, summarizeCompliance, type SessionLike } from './compliance';
 import { findTrack } from './programs';
 
 const core = findTrack('STUDENT_LEARNING', 'CORE');
@@ -32,5 +32,24 @@ describe('predictShortfall', () => {
     const r = summarizeCompliance([s(100)], core);
     expect(predictShortfall(r, 3)).toHaveLength(2);
     expect(predictShortfall(r, 10)).toHaveLength(0);
+  });
+});
+
+describe('튜티 참여 인원 기준', () => {
+  it('센터 공지 기준(4명→3명, 3명→2명, 2명→1명)을 따른다', () => {
+    expect([1, 2, 3, 4, 5].map(minTuteeAttendance)).toEqual([1, 1, 2, 3, 3]);
+  });
+
+  it('시간을 채워도 참여 인원이 부족한 회차는 횟수에서 뺀다', () => {
+    const r = summarizeCompliance(
+      [
+        { ...s(100), tuteeCount: 4, attendedTuteeCount: 3 },
+        { ...s(100), tuteeCount: 4, attendedTuteeCount: 2 },
+      ],
+      core,
+    );
+    expect(r.metrics[0].current).toBe(1);
+    expect(r.lowAttendanceSessions).toBe(1);
+    expect(r.shortSessions).toBe(0);
   });
 });

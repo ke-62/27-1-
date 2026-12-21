@@ -13,8 +13,8 @@ import { MEDIA_ERROR_MESSAGE, classifyMediaError, grabScreenFrame, screenCapture
 import { EVIDENCE_LABEL } from '@/lib/labels';
 
 const GUIDE: Record<EvidenceKind, (n: number) => string> = {
-  GROUP: (n) => `팀원 전원의 얼굴이 나오게, 손가락으로 ${n}회차를 표시해 찍어 주세요.`,
-  CONTENT: () => '필기, 판서, 문제 풀이, 코드 화면 등 오늘 학습한 내용을 찍어 주세요.',
+  GROUP: (n) => `튜터와 튜티 모두의 얼굴이 잘리지 않게 나오도록, 손가락으로 ${n}회차를 표시해 찍어 주세요. 찍는 사람도 화면에 들어와야 합니다.`,
+  CONTENT: () => '교안, 필기, 판서, 코드 화면 등 오늘 학습한 내용을 글자가 읽히도록 가까이에서 찍어 주세요.',
 };
 
 export function CapturePage() {

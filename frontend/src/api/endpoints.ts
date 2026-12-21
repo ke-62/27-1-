@@ -52,6 +52,8 @@ export const teamApi = {
     http.post<Team>(`/teams/${teamId}/members/${membershipId}/reject`),
   changeTrack: (teamId: number, track: TrackType) => http.patch<Team>(`/teams/${teamId}/track`, { track }),
   regenerateInvite: (teamId: number) => http.post<Team>(`/teams/${teamId}/invite-code`),
+  setCenterNumber: (teamId: number, centerTeamNumber: number | null) =>
+    http.patch<Team>(`/teams/${teamId}/center-number`, { centerTeamNumber }),
 };
 
 export const placeApi = {

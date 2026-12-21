@@ -101,6 +101,8 @@ export interface Team {
   program: ProgramType;
   track: TrackType;
   inviteCode?: string; // 튜터에게만 내려온다
+  /** 센터 선발 결과의 팀 고유번호(순번). 보고서 파일명에 쓴다. */
+  centerTeamNumber: number | null;
   myRole: TeamRole;
   myStatus: MembershipStatus;
   members: TeamMember[];
@@ -112,6 +114,7 @@ export interface CreateTeamRequest {
   subject: string;
   program: ProgramType;
   track: TrackType;
+  centerTeamNumber?: number | null;
 }
 
 /* ---------- 장소 ---------- */
@@ -190,13 +193,19 @@ export interface WeeklyReport {
   teamId: number;
   program: ProgramType;
   sessionNumber: number;
+  /** 센터 팀 고유번호. 파일명 `팀번호[팀명]N회차` 에 쓴다. */
+  teamNumber: number | null;
+  teamName: string;
   // 자동으로 채워지는 칸
+  /** 작성자(튜터). 센터 안내에 따라 참석자 명단에도 들어간다. */
+  author: string;
   date: string;
   startedAt: string;
   endedAt: string;
   durationMinutes: number;
   mode: SessionMode;
   place: Place | null;
+  /** 작성자(튜터)를 포함한 참석자 */
   attendees: string[];
   absentees: string[];
   evidences: Evidence[];
@@ -206,6 +215,8 @@ export interface WeeklyReport {
   topic: string;
   content: string;
   achievements: string;
+  /** 개선점 및 건의 */
+  suggestions: string;
   tuteeEvaluations: TuteeEvaluation[];
   status: 'DRAFT' | 'SUBMITTED';
   updatedAt: string;
@@ -216,6 +227,7 @@ export interface WeeklyReportInput {
   topic: string;
   content: string;
   achievements: string;
+  suggestions: string;
   /** 튜터가 다듬은 활동평가. 빈 문자열이면 자동 초안으로 되돌린다. */
   tuteeEvaluations?: { userId: number; text: string }[];
 }

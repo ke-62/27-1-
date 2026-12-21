@@ -9,7 +9,8 @@ describe('주간보고서', () => {
     renderApp('/teams/1/sessions/4/report', { userId: TUTOR });
     expect(await screen.findByRole('heading', { name: '4회차 주간보고서' })).toBeInTheDocument();
     const dl = screen.getByText('참석자').closest('dl')!;
-    expect(dl).toHaveTextContent('참석자박튜티');
+    expect(dl).toHaveTextContent('작성자김튜터');
+    expect(dl).toHaveTextContent('참석자김튜터, 박튜티');
     expect(dl).toHaveTextContent('결석자최튜티');
     expect(screen.getByRole('button', { name: '작성 완료' })).toBeDisabled();
   });
@@ -29,9 +30,13 @@ describe('주간보고서', () => {
     await user.type(screen.getByLabelText('주제'), '함수와 재귀');
     await user.type(screen.getByLabelText('내용'), '재귀 함수로 팩토리얼과 피보나치를 구현했다.');
     await user.type(screen.getByLabelText('주요 성과'), '재귀 호출 흐름을 이해했다.');
+    await user.click(screen.getByRole('button', { name: /온라인 동시 참여 진행/ }));
     await user.click(screen.getByRole('button', { name: '작성 완료' }));
     expect(await screen.findByText('제출 완료')).toBeInTheDocument();
-    expect(screen.getByRole('article', { name: '주간보고서 미리보기' })).toHaveTextContent('함수와 재귀');
+    const preview = screen.getByRole('article', { name: '주간보고서 미리보기' });
+    expect(preview).toHaveTextContent('함수와 재귀');
+    expect(preview).toHaveTextContent('차수4차');
+    expect(preview).toHaveTextContent('개선점 및 건의온라인 동시 참여 진행');
   });
 
   it('신입생SW역량 활동평가는 튜터가 과제에 남긴 점수와 코멘트로 채워지고, 튜터가 다듬을 수 있다', async () => {

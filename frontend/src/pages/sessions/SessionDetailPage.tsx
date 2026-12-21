@@ -12,6 +12,7 @@ import { useNumberParam, useTeamContext } from '@/hooks/useTeamContext';
 import { useNow } from '@/hooks/useNow';
 import { elapsedMinutes, formatDate, formatDateTime, formatMinutes, formatTime, placeToString } from '@/lib/format';
 import { findTrack } from '@/lib/programs';
+import { minTuteeAttendance } from '@/lib/compliance';
 import { useAuth } from '@/features/auth/AuthContext';
 import { EVIDENCE_LABEL } from '@/lib/labels';
 import { SignedImage } from '@/components/SignedImage';
@@ -269,8 +270,17 @@ function EvidenceCard({ session: s }: { session: Session }) {
 
 function AttendanceCard({ session: s, team }: { session: Session; team: Team }) {
   const tutees = team.members.filter((m) => m.role === 'TUTEE' && m.status === 'APPROVED');
+  const attended = tutees.filter((t) => s.attendances.some((a) => a.userId === t.userId)).length;
+  const need = minTuteeAttendance(tutees.length);
+  const enough = attended >= need;
   return (
-    <Card title={`출석 ${s.attendances.length} / ${tutees.length}`}>
+    <Card title={`출석 ${attended} / ${tutees.length}`}>
+      {tutees.length > 0 && (
+        <p className={`mb-2 rounded-lg px-3 py-2 text-xs ${enough ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`} role="status">
+          튜티 {tutees.length}명 중 {need}명 이상 참여해야 활동으로 인정됩니다.
+          {!enough && ` 지금 ${attended}명이라 ${need - attended}명이 더 필요합니다.`}
+        </p>
+      )}
       <ul className="divide-y divide-gray-100">
         {tutees.map((t) => {
           const a = s.attendances.find((x) => x.userId === t.userId);

@@ -4,6 +4,26 @@ export interface SessionLike {
   durationMinutes: number | null;
   mode: 'OFFLINE' | 'ONLINE';
   status: 'IN_PROGRESS' | 'ENDED';
+  /** 팀의 승인된 튜티 수와 이 회차에 출석한 튜티 수. 없으면 출석 기준은 보지 않는다. */
+  tuteeCount?: number;
+  attendedTuteeCount?: number;
+}
+
+/**
+ * 활동으로 인정되는 최소 튜티 참여 인원(센터 공지: 튜티 4명 → 3명, 3명 → 2명, 2명 → 1명 이상).
+ * 5명 이상은 과반수로 본다.
+ */
+export function minTuteeAttendance(tuteeCount: number): number {
+  if (tuteeCount <= 0) return 0;
+  if (tuteeCount <= 2) return 1;
+  if (tuteeCount === 3) return 2;
+  if (tuteeCount === 4) return 3;
+  return Math.floor(tuteeCount / 2) + 1;
+}
+
+export function attendanceMet(s: Pick<SessionLike, 'tuteeCount' | 'attendedTuteeCount'>): boolean {
+  if (s.tuteeCount == null || s.attendedTuteeCount == null) return true;
+  return s.attendedTuteeCount >= minTuteeAttendance(s.tuteeCount);
 }
 
 export interface MetricProgress {
@@ -19,13 +39,15 @@ export interface MetricProgress {
 export interface ComplianceSummary {
   metrics: MetricProgress[];
   shortSessions: number; // 회당 기준 미달 회차 수
+  lowAttendanceSessions: number; // 시간은 채웠지만 튜티 참여 인원이 부족한 회차 수
   allMet: boolean;
 }
 
-/** 종료된 회차 중 회당 최소 시간을 채운 회차만 이수 횟수로 센다. */
+/** 종료된 회차 중 회당 최소 시간과 튜티 참여 인원을 채운 회차만 이수 횟수로 센다. */
 export function summarizeCompliance(sessions: SessionLike[], criteria: TrackCriteria): ComplianceSummary {
   const ended = sessions.filter((s) => s.status === 'ENDED' && s.durationMinutes != null);
-  const valid = ended.filter((s) => (s.durationMinutes ?? 0) >= criteria.minMinutesPerSession);
+  const longEnough = ended.filter((s) => (s.durationMinutes ?? 0) >= criteria.minMinutesPerSession);
+  const valid = longEnough.filter(attendanceMet);
   const totalMinutes = valid.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
   const offline = valid.filter((s) => s.mode === 'OFFLINE').length;
 
@@ -52,7 +74,8 @@ export function summarizeCompliance(sessions: SessionLike[], criteria: TrackCrit
   ];
   return {
     metrics,
-    shortSessions: ended.length - valid.length,
+    shortSessions: ended.length - longEnough.length,
+    lowAttendanceSessions: longEnough.length - valid.length,
     allMet: metrics.every((m) => m.met),
   };
 }

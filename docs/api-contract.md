@@ -24,7 +24,8 @@
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | GET | /teams | 로그인 | 내가 속한 팀(승인 대기 포함), 팀마다 `myRole`, `myStatus` |
-| POST | /teams | 로그인 | 팀 개설, 개설자는 튜터 |
+| POST | /teams | 로그인 | 팀 개설, 개설자는 튜터. 선택 `centerTeamNumber`(센터 선발 결과 순번) |
+| PATCH | /teams/{id}/center-number | 튜터 | `{ centerTeamNumber: number \| null }` 센터 팀 번호 저장 |
 | POST | /teams/join | 로그인 | `{ inviteCode }` 로 참여 요청(PENDING) |
 | GET | /teams/{teamId} | 멤버 | 팀 상세. `inviteCode` 와 대기 멤버는 튜터에게만 |
 | POST | /teams/{teamId}/members/{membershipId}/approve, /reject | 튜터 | 참여 승인, 거절 |
@@ -53,10 +54,10 @@
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET | /sessions/{id}/weekly-report | 멤버 | 자동 항목(일시, 장소, 참석자, 결석자, 증빙) + 튜터 입력 항목. 신입생SW역량은 `tuteeEvaluations[]`(이 회차 과제의 점수, 코멘트, 자동채점 통과 수 `sources` 와 활동평가 문장 `text`) |
-| PUT | /sessions/{id}/weekly-report | 튜터 | 학습 방식, 교재, 주제, 내용, 주요 성과와 다듬은 활동평가 `tuteeEvaluations: [{ userId, text }]` 저장. 자동 초안과 같거나 빈 문장은 초안으로 되돌림 |
+| GET | /sessions/{id}/weekly-report | 멤버 | 자동 항목(팀 번호, 팀명, 작성자, 일시, 장소, 작성자를 포함한 참석자, 결석자, 증빙) + 튜터 입력 항목. 신입생SW역량은 `tuteeEvaluations[]`(이 회차 과제의 점수, 코멘트, 자동채점 통과 수 `sources` 와 활동평가 문장 `text`) |
+| PUT | /sessions/{id}/weekly-report | 튜터 | 학습 방식, 교재, 주제, 내용, 주요 성과, 개선점 및 건의(`suggestions`)와 다듬은 활동평가 `tuteeEvaluations: [{ userId, text }]` 저장. 자동 초안과 같거나 빈 문장은 초안으로 되돌림 |
 | POST | /sessions/{id}/weekly-report/submit | 튜터 | 완료 처리. 단체사진, 학습 내용 사진이 없으면 400 `EVIDENCE_REQUIRED` |
-| GET | /sessions/{id}/weekly-report/docx | 멤버 | 센터 양식 파일 |
+| GET | /sessions/{id}/weekly-report/docx | 멤버 | 센터 양식 파일. 파일명 `팀번호[팀명]N회차.docx`, 칸 매핑은 [report-form-mapping.md](report-form-mapping.md) |
 | GET | /teams/{teamId}/result-report | 튜터 | 차시별 표, 기간, 총 차시와 시간, 튜티별 결석, 과제 통계 |
 | GET | /teams/{teamId}/result-report/docx | 튜터 | 결과보고서 양식 파일(서명, 자기평가 칸은 비움) |
 | GET | /teams/{teamId}/dashboard | 멤버 | 구간 기준 대비 진행률, 체크리스트, 알림 |

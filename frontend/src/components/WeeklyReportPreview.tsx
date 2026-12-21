@@ -1,28 +1,16 @@
 import type { WeeklyReport } from '@/api/types';
 import { PROGRAM_LABEL } from '@/lib/programs';
-import { formatDate, formatMinutes, formatTime, placeToString } from '@/lib/format';
+import { weeklyFormRows } from '@/lib/weeklyForm';
 import { EVIDENCE_LABEL } from '@/lib/labels';
 import { SignedImage } from '@/components/SignedImage';
 
 /** 센터 양식의 구성을 화면에서 미리 보여준다. 실제 제출 파일은 서버가 양식(docx)에 채워 만든다. */
-export function WeeklyReportPreview({ report: r, teamName }: { report: WeeklyReport; teamName: string }) {
-  const rows: [string, string][] = [
-    ['팀명', teamName],
-    ['회차', `${r.sessionNumber}회차`],
-    ['일시', `${formatDate(r.date)} ${formatTime(r.startedAt)}~${formatTime(r.endedAt)} (${formatMinutes(r.durationMinutes)})`],
-    ['장소', r.mode === 'ONLINE' ? '온라인' : placeToString(r.place)],
-    ['운영 방법', r.mode === 'ONLINE' ? '온라인' : '오프라인'],
-    ['참석자', r.attendees.join(', ') || '-'],
-    ['결석자', r.absentees.join(', ') || '없음'],
-    ['학습 방식', r.learningMethod || '-'],
-    ['교재', r.textbook || '-'],
-    ['주제', r.topic || '-'],
-    ['내용', r.content || '-'],
-    ['주요 성과', r.achievements || '-'],
-  ];
+export function WeeklyReportPreview({ report: r }: { report: WeeklyReport }) {
+  const rows = weeklyFormRows(r);
   return (
     <article className="rounded-xl border border-gray-300 bg-white p-4 text-sm" aria-label="주간보고서 미리보기">
-      <h3 className="mb-3 text-center text-base font-bold">{PROGRAM_LABEL[r.program]} 주간보고서</h3>
+      <h3 className="mb-1 text-center text-base font-bold">창의나눔튜터링 주간 학습보고서</h3>
+      <p className="mb-3 text-center text-xs text-gray-500">{PROGRAM_LABEL[r.program]}</p>
       <table className="w-full border-collapse">
         <tbody>
           {rows.map(([k, v]) => (
@@ -54,7 +42,8 @@ export function WeeklyReportPreview({ report: r, teamName }: { report: WeeklyRep
           </table>
         </>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <h4 className="mb-1 mt-4 font-semibold">증빙 활동사진</h4>
+      <div className="grid grid-cols-2 gap-2">
         {(['GROUP', 'CONTENT'] as const).map((k) => {
           const ev = r.evidences.find((e) => e.kind === k);
           return (

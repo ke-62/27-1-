@@ -13,6 +13,7 @@ import { useToast } from '@/components/Toast';
 import { useInvalidateSession, useWeeklyReport } from '@/hooks/queries';
 import { useNumberParam, useTeamContext } from '@/hooks/useTeamContext';
 import { formatDate, formatMinutes, formatTime, placeToString } from '@/lib/format';
+import { weeklyReportFileName } from '@/lib/reportFile';
 
 const weeklySchema = z.object({
   learningMethod: z.string().trim().min(1, '학습 방식을 입력해 주세요.').max(200),
@@ -20,6 +21,7 @@ const weeklySchema = z.object({
   topic: z.string().trim().min(1, '주제를 입력해 주세요.').max(200),
   content: z.string().trim().min(10, '학습 내용을 10자 이상 입력해 주세요.').max(2000),
   achievements: z.string().trim().min(1, '주요 성과를 입력해 주세요.').max(1000),
+  suggestions: z.string().trim().max(1000),
   tuteeEvaluations: z.array(z.object({ userId: z.number(), text: z.string().max(1000) })),
 });
 type WeeklyForm = z.infer<typeof weeklySchema>;
@@ -40,7 +42,7 @@ export function WeeklyReportPage() {
   const download = async () => {
     setDownloading(true);
     try {
-      await downloadFile(reportApi.weeklyDocxPath(sessionId), `주간보고서_${team.name}_${r.sessionNumber}회차.docx`);
+      await downloadFile(reportApi.weeklyDocxPath(sessionId), weeklyReportFileName(r.teamNumber, team.name, r.sessionNumber));
     } catch (e) {
       toast.show(errorMessage(e), 'error');
     } finally {
@@ -71,7 +73,7 @@ export function WeeklyReportPage() {
       {view === 'edit' && isTutor && !submitted ? (
         <WeeklyEditor report={r} onPreview={() => setView('preview')} />
       ) : (
-        <WeeklyReportPreview report={r} teamName={team.name} />
+        <WeeklyReportPreview report={r} />
       )}
       <Button variant="secondary" block className="mt-4" onClick={download} loading={downloading}>
         양식 파일 내려받기
@@ -84,7 +86,7 @@ function WeeklyEditor({ report: r, onPreview }: { report: WeeklyReport; onPrevie
   const qc = useQueryClient();
   const toast = useToast();
   const invalidate = useInvalidateSession();
-  const { register, handleSubmit, formState, reset } = useForm<WeeklyForm>({
+  const { register, handleSubmit, formState, reset, getValues, setValue } = useForm<WeeklyForm>({
     resolver: zodResolver(weeklySchema),
     defaultValues: pick(r),
   });
@@ -108,6 +110,12 @@ function WeeklyEditor({ report: r, onPreview }: { report: WeeklyReport; onPrevie
     onError: (e) => toast.show(errorMessage(e), 'error'),
   });
 
+  const addHybridNote = () => {
+    const note = '온라인 동시 참여 진행';
+    const current = getValues('suggestions').trim();
+    if (!current.includes(note)) setValue('suggestions', current ? `${current}\n${note}` : note, { shouldDirty: true });
+  };
+
   const hasGroup = r.evidences.some((e) => e.kind === 'GROUP');
   const hasContent = r.evidences.some((e) => e.kind === 'CONTENT');
 
@@ -121,6 +129,8 @@ function WeeklyEditor({ report: r, onPreview }: { report: WeeklyReport; onPrevie
           </dd>
           <dt className="text-gray-500">장소</dt>
           <dd>{r.mode === 'ONLINE' ? '온라인' : placeToString(r.place)}</dd>
+          <dt className="text-gray-500">작성자</dt>
+          <dd>{r.author}</dd>
           <dt className="text-gray-500">참석자</dt>
           <dd>{r.attendees.join(', ') || '-'}</dd>
           <dt className="text-gray-500">결석자</dt>
@@ -138,7 +148,7 @@ function WeeklyEditor({ report: r, onPreview }: { report: WeeklyReport; onPrevie
           <Field label="학습 방식" htmlFor="learningMethod" error={formState.errors.learningMethod?.message}>
             <input id="learningMethod" className="input" placeholder="예: 개념 설명 후 문제 풀이" {...register('learningMethod')} />
           </Field>
-          <Field label="교재" htmlFor="textbook" error={formState.errors.textbook?.message}>
+          <Field label="교재 및 참고자료" htmlFor="textbook" error={formState.errors.textbook?.message}>
             <input id="textbook" className="input" {...register('textbook')} />
           </Field>
           <Field label="주제" htmlFor="topic" error={formState.errors.topic?.message}>
@@ -150,6 +160,17 @@ function WeeklyEditor({ report: r, onPreview }: { report: WeeklyReport; onPrevie
           <Field label="주요 성과" htmlFor="achievements" error={formState.errors.achievements?.message}>
             <textarea id="achievements" rows={3} className="input" {...register('achievements')} />
           </Field>
+          <Field
+            label="개선점 및 건의"
+            htmlFor="suggestions"
+            hint="진행하며 어려웠던 점, 건의사항. 일부 튜티가 온라인으로 함께 참여했다면 아래 버튼으로 문구를 넣어 주세요."
+            error={formState.errors.suggestions?.message}
+          >
+            <textarea id="suggestions" rows={2} className="input" {...register('suggestions')} />
+          </Field>
+          <Button type="button" variant="ghost" size="sm" onClick={addHybridNote}>
+            "온라인 동시 참여 진행" 넣기
+          </Button>
         </div>
       </Card>
 
@@ -208,6 +229,7 @@ function pick(r: WeeklyReport): WeeklyForm {
     topic: r.topic,
     content: r.content,
     achievements: r.achievements,
+    suggestions: r.suggestions,
     tuteeEvaluations: r.tuteeEvaluations.map((e) => ({ userId: e.userId, text: e.text })),
   };
 }

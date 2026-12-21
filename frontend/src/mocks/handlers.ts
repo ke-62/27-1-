@@ -26,6 +26,8 @@ import type {
 } from '@/api/types';
 import { DEFAULT_PROGRAMS, PROGRAM_LABEL, findProgram, findTrack } from '@/lib/programs';
 import { summarizeCompliance } from '@/lib/compliance';
+import { weeklyReportFileName } from '@/lib/reportFile';
+import { weeklyFormRows } from '@/lib/weeklyForm';
 import { formatDate, formatTime, placeToString } from '@/lib/format';
 import { getDb, nextId, saveDb, type DbAssignment, type DbSession, type DbSubmission, type DbTeam } from './db';
 import { JUDGE_DELAY_MS, fakeJudge } from './judge';
@@ -151,6 +153,7 @@ function teamView(team: DbTeam, userId: number): Team {
     program: team.program,
     track: team.track,
     inviteCode: mine.role === 'TUTOR' ? team.inviteCode : undefined,
+    centerTeamNumber: team.centerTeamNumber,
     myRole: mine.role,
     myStatus: mine.status,
     members,
@@ -227,18 +230,22 @@ function weeklyView(s: DbSession): WeeklyReport {
       editedByTutor: Boolean(edited),
     };
   });
+  const tutor = db.memberships.find((m) => m.teamId === s.teamId && m.role === 'TUTOR')!;
   return {
     sessionId: s.id,
     teamId: s.teamId,
     program: team.program,
     sessionNumber: s.number,
+    teamNumber: team.centerTeamNumber,
+    teamName: team.name,
+    author: userName(tutor.userId),
     date: s.startedAt,
     startedAt: s.startedAt,
     endedAt: s.endedAt ?? s.startedAt,
     durationMinutes: s.durationMinutes ?? 0,
     mode: s.mode,
     place: s.place,
-    attendees: s.attendeeIds.map(userName),
+    attendees: [tutor.userId, ...s.attendeeIds.filter((id) => id !== tutor.userId)].map(userName),
     absentees: tutees.filter((m) => !s.attendeeIds.includes(m.userId)).map((m) => userName(m.userId)),
     evidences: s.evidences,
     learningMethod: w?.learningMethod ?? '',
@@ -246,6 +253,7 @@ function weeklyView(s: DbSession): WeeklyReport {
     topic: w?.topic ?? '',
     content: w?.content ?? '',
     achievements: w?.achievements ?? '',
+    suggestions: w?.suggestions ?? '',
     tuteeEvaluations: findProgram(team.program).requiresTuteeEvaluation ? evaluations : [],
     status: w?.status ?? 'DRAFT',
     updatedAt: w?.updatedAt ?? s.endedAt ?? s.startedAt,
@@ -306,7 +314,15 @@ function dashboardView(team: DbTeam): Dashboard {
   const db = getDb();
   const criteria = findTrack(team.program, team.track);
   const sessions = db.sessions.filter((s) => s.teamId === team.id);
-  const summary = summarizeCompliance(sessions, criteria);
+  const tuteeIds = approvedTutees(team.id).map((m) => m.userId);
+  const summary = summarizeCompliance(
+    sessions.map((s) => ({
+      ...s,
+      tuteeCount: tuteeIds.length,
+      attendedTuteeCount: s.attendeeIds.filter((id) => tuteeIds.includes(id)).length,
+    })),
+    criteria,
+  );
   const program = findProgram(team.program);
   const pending = sessions.filter((s) => s.status === 'ENDED' && weeklyStatus(s.id) !== 'SUBMITTED');
   const alerts: DashboardAlert[] = [];
@@ -315,6 +331,12 @@ function dashboardView(team: DbTeam): Dashboard {
   );
   if (summary.shortSessions > 0) {
     alerts.push({ level: 'DANGER', message: `회당 ${criteria.minMinutesPerSession}분 미만 회차가 ${summary.shortSessions}회 있어 횟수에 포함되지 않습니다.` });
+  }
+  if (summary.lowAttendanceSessions > 0) {
+    alerts.push({
+      level: 'DANGER',
+      message: `튜티 참여 인원이 기준보다 적은 회차가 ${summary.lowAttendanceSessions}회 있어 횟수에 포함되지 않습니다.`,
+    });
   }
   summary.metrics
     .filter((m) => !m.met)
@@ -494,6 +516,7 @@ export const handlers = [
       const team: DbTeam = {
         id: nextId(),
         ...body,
+        centerTeamNumber: body.centerTeamNumber ?? null,
         inviteCode: inviteCode(),
         trackHistory: [{ from: null, to: body.track, changedAt: now }],
         checklist: {},
@@ -553,6 +576,20 @@ export const handlers = [
         team.trackHistory.push({ from: team.track, to: track, changedAt: new Date().toISOString() });
         team.track = track;
       }
+      return HttpResponse.json(teamView(team, userId));
+    }),
+  ),
+
+  http.patch(
+    `${API}/teams/:teamId/center-number`,
+    authed<{ teamId: string }>(async ({ request, params, userId }) => {
+      const team = findTeam(Number(params.teamId));
+      requireTutor(team.id, userId);
+      const { centerTeamNumber } = (await request.json()) as { centerTeamNumber: number | null };
+      if (centerTeamNumber != null && (!Number.isInteger(centerTeamNumber) || centerTeamNumber < 1)) {
+        throw new MockError(400, 'INVALID_TEAM_NUMBER', '팀 번호는 1 이상의 정수입니다.');
+      }
+      team.centerTeamNumber = centerTeamNumber;
       return HttpResponse.json(teamView(team, userId));
     }),
   ),
@@ -781,15 +818,13 @@ export const handlers = [
       requireMember(s.teamId, userId);
       const r = weeklyView(s);
       const team = findTeam(s.teamId);
-      const body = `<h2>${PROGRAM_LABEL[team.program]} 주간보고서 (${r.sessionNumber}회차)</h2><table>
-<tr><th>팀명</th><td>${team.name}</td><th>일시</th><td>${formatDate(r.date)} ${formatTime(r.startedAt)}~${formatTime(r.endedAt)} (${r.durationMinutes}분)</td></tr>
-<tr><th>장소</th><td>${r.mode === 'ONLINE' ? '온라인' : placeToString(r.place)}</td><th>참석자</th><td>${r.attendees.join(', ')}</td></tr>
-<tr><th>학습 방식</th><td>${r.learningMethod}</td><th>교재</th><td>${r.textbook}</td></tr>
-<tr><th>주제</th><td colspan="3">${r.topic}</td></tr><tr><th>내용</th><td colspan="3">${r.content}</td></tr>
-<tr><th>주요 성과</th><td colspan="3">${r.achievements}</td></tr>
-${r.tuteeEvaluations.map((e) => `<tr><th>활동평가 ${e.name}</th><td colspan="3">${e.text.replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>
+      const cell = (v: string) => v.replace(/\n/g, '<br>');
+      const body = `<h2>창의나눔튜터링 주간 학습보고서</h2><table>
+${weeklyFormRows(r).map(([k, v]) => `<tr><th>${k}</th><td>${cell(v)}</td></tr>`).join('')}
+${r.tuteeEvaluations.map((e) => `<tr><th>활동평가 ${e.name}</th><td>${cell(e.text)}</td></tr>`).join('')}</table>
+<h3>증빙 활동사진</h3>
 ${r.evidences.map((e) => `<img src="${e.imageUrl}" style="width:45%;margin:8px">`).join('')}`;
-      return fileResponse(htmlDoc('주간보고서', body), `주간보고서_${team.name}_${r.sessionNumber}회차.html`);
+      return fileResponse(htmlDoc('주간보고서', body), weeklyReportFileName(r.teamNumber, team.name, r.sessionNumber, 'html'));
     }),
   ),
 

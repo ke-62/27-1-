@@ -76,6 +76,8 @@ export function MembersPage() {
         </Card>
       )}
 
+      {isTutor && <CenterNumberCard current={team.centerTeamNumber} onSave={(n) => m.setCenterNumber.mutate(n, { onError, onSuccess: () => toast.show('팀 번호를 저장했습니다.', 'success') })} saving={m.setCenterNumber.isPending} />}
+
       <Card title={`팀원 ${approved.length}명`} className="mb-4">
         <ul className="divide-y divide-gray-100">
           {approved.map((p) => (
@@ -114,5 +116,25 @@ export function MembersPage() {
         </ul>
       </Card>
     </>
+  );
+}
+
+function CenterNumberCard({ current, onSave, saving }: { current: number | null; onSave: (n: number | null) => void; saving: boolean }) {
+  const [value, setValue] = useState(current?.toString() ?? '');
+  const valid = /^([1-9]\d*)?$/.test(value.trim());
+  return (
+    <Card title="센터 팀 번호" className="mb-4">
+      <p className="mb-2 text-xs text-gray-500">선발 결과 공지 표의 순번입니다. 주간보고서 파일명이 팀번호[팀명]N회차로 만들어집니다.</p>
+      <div className="flex gap-2">
+        <label htmlFor="centerTeamNumber" className="sr-only">
+          센터 팀 번호
+        </label>
+        <input id="centerTeamNumber" className="input" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
+        <Button size="sm" disabled={!valid} loading={saving} onClick={() => onSave(value.trim() ? Number(value.trim()) : null)}>
+          저장
+        </Button>
+      </div>
+      {!valid && <p className="field-error">숫자만 입력해 주세요.</p>}
+    </Card>
   );
 }
